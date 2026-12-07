@@ -75,6 +75,7 @@ module.exports = async (conn, ctx, database) => {
          } else {
             groupSet.member[m.sender].lastseen = new Date() * 1
             groupSet.member[m.sender].lid = m.key?.participant ?? null
+            (!groupSet.member[m.sender].chat) ? groupSet.member[m.sender].chat = 1 : groupSet.member[m.sender].chat += 1
          }
       }
       if (setting.antispam && spam) {
