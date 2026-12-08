@@ -59,7 +59,7 @@ module.exports = {
          }
          txt += global.footer
          conn.sendLinkPreview(m.chat, txt, m, {
-            ratio: 'potrait', // landscape (default), potrait, square */
+            ratio: 'landscape', // landscape (default), potrait, square */
             thumbnail: setting.cover,
             url: setting.link
          })
@@ -91,7 +91,7 @@ module.exports = {
          })
          txt += '\n' + global.footer
          conn.sendLinkPreview(m.chat, txt, m, {
-            ratio: 'potrait', // landscape (default), potrait, square */
+            ratio: 'landscape', // landscape (default), potrait, square */
             thumbnail: setting.cover,
             url: setting.link
          })

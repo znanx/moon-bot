@@ -1,12 +1,8 @@
-// https://github.com/neoxr/neoxr-bot/blob/5.0-ESM/plugins/convert/sticker_audio.js
-const fs = require('node:fs')
 const { randomBytes } = require('node:crypto')
-const { Converter } = require('@znan/wabot')
+const { promises: fsp } = require('node:fs')
+const sharp = require('sharp')
+const { Converter, Exif } = require('@spacemoonx/wabot')
 const { proto, prepareWAMessageMedia } = require('@whiskeysockets/baileys')
-
-const queue = new Map()
-const TTL = 5 * 60 * 1000
-const MAX_SECONDS = 10
 
 const RAW = Symbol('rawFields')
 if (!proto.Message.__rawPatched) {
@@ -27,145 +23,143 @@ const mediaDomainInfo = (key) => ld(74, Buffer.concat([Buffer.from([0x08, 0x01])
 const parseWebp = (b) => {
    if (b.length < 30 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') throw new Error('sticker must be WebP')
    const c = b.toString('ascii', 12, 16)
-   if (c === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff, isAnimated: false }
-   if (c === 'VP8L') return { width: 1 + (b[21] | ((b[22] & 0x3f) << 8)), height: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)), isAnimated: false }
-   if (c === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3), isAnimated: (b[20] & 2) !== 0 }
+   if (c === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff }
+   if (c === 'VP8L') return { width: 1 + (b[21] | ((b[22] & 0x3f) << 8)), height: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)) }
+   if (c === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) }
    throw new Error('unsupported WebP chunk ' + c)
-}
-
-const getEntry = (sender) => {
-   const data = queue.get(sender)
-   if (!data) return null
-   if (Date.now() - data.time > TTL) {
-      queue.delete(sender)
-      return null
-   }
-   return data
 }
 
 const toBuffer = async (input) => {
    if (Buffer.isBuffer(input)) return input
    if (typeof input === 'string') {
-      const buf = await fs.promises.readFile(input)
-      fs.promises.unlink(input).catch(() => {})
+      const buf = await fsp.readFile(input)
+      fsp.unlink(input).catch(() => { })
       return buf
    }
-   return Buffer.from(input)
+   throw new Error('empty or unresolvable media buffer')
 }
+
+const OPUS = ['-vn', '-c:a', 'libopus', '-b:a', '128k', '-ar', '48000']
+const USAGE = (p, c) => `❌ Kirim video ber-audio, atau balas pesan audio sambil kirim gambar/video.\nOpsi: *${p + c} --duration 15 --crop*`
 
 module.exports = {
    help: ['stcaudio'],
    aliases: ['saudio', 'sa'],
+   use: 'kirim video / balas audio + gambar | --duration <10-30> --crop',
    tags: 'converter',
    run: async (m, {
       conn,
       usedPrefix,
       command,
-      setting: exif,
+      text,
+      setting,
       Func
    }) => {
       try {
-         const q = m?.quoted ?? m
-         const mime = (q.msg || q).mimetype ?? ''
-         const seconds = (q.msg || q).seconds
+         const t = typeof text === 'string' ? text : ''
+         const dur = Math.min(30, Math.max(10, Number(t.match(/--duration(?:\s|=)(\d+)/)?.[1]) || 10))
+         const crop = /--crop\b/.test(t)
 
-         if (/audio/.test(mime)) {
-            if (seconds > MAX_SECONDS) {
-               return conn.reply(m.chat, Func.texted('bold', `❌ Maximum audio duration is ${MAX_SECONDS} seconds.`), m)
+         const self = m.msg, rep = m.quoted
+         const isMedia = (x) => x?.mimetype && (/^image\/(jpe?g|png)|^video\//.test(x.mimetype))
+         const mediaMsg = isMedia(self) ? m : (isMedia(rep) ? rep : null)
+         const audioMsg = rep?.mimetype?.startsWith?.('audio/') ? rep : null
+         if (!mediaMsg) return conn.reply(m.chat, Func.texted('bold', USAGE(usedPrefix, command)), m)
+
+         const mediaMime = (mediaMsg === m ? self : rep).mimetype
+         const isVideo = /^video\//.test(mediaMime)
+         const mediaBuf = await mediaMsg.download()
+         if (!mediaBuf || !mediaBuf.length) return conn.reply(m.chat, global.status.wrong, m)
+         await conn.sendReact(m.chat, '🕒', m.key).catch(() => { })
+
+         // ── frame → webp 512×512 ───────────────────────────────────────────
+         const exif = { packname: setting.sk_pack, author: setting.sk_author }
+         let webp
+         if (isVideo) {
+            const vf = crop
+               ? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512,fps=15,setsar=1'
+               : 'scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:-1:-1:color=0x00000000,setsar=1'
+            webp = await Exif.writeExifWebp(
+               await Converter.ffmpeg(mediaBuf, ['-t', String(dur), '-vf', vf, '-an', '-vcodec', 'libwebp', '-quality', '50', '-loop', '0', '-vsync', '0'], '', 'webp'),
+               exif
+            )
+         } else if (crop) {
+            webp = await Exif.writeExifWebp(await sharp(mediaBuf).resize(512, 512, { fit: 'cover' }).webp().toBuffer(), exif)
+         } else {
+            webp = await toBuffer(await Exif.writeExifImg(mediaBuf, exif))
+         }
+         webp = await toBuffer(webp)
+
+         // ── sumber audio → PTT opus ────────────────────────────────────────
+         const fromAudioMsg = async () => {
+            const raw = await audioMsg.download()
+            if ((audioMsg.seconds || 0) > dur) return Converter.ffmpeg(raw, [...OPUS, '-t', String(dur)], 'ogg', 'opus')
+            return Converter.toPTT(raw)
+         }
+         let ptt
+         if (isVideo) {
+            try {
+               ptt = await Converter.ffmpeg(mediaBuf, [...OPUS, '-t', String(dur)], '', 'opus')
+            } catch {
+               if (audioMsg) ptt = await fromAudioMsg()
+               else return conn.reply(m.chat, Func.texted('bold', USAGE(usedPrefix, command)), m)
             }
-
-            const audio = await q.download()
-            if (!audio) return conn.reply(m.chat, global.status.wrong, m)
-
-            queue.set(m.sender, { audio, seconds, time: Date.now() })
-            return conn.reply(m.chat, Func.texted('bold', `✅ Audio saved. Now send a photo/video (max ${MAX_SECONDS} seconds) with the caption .stcaudio, or reply to one with .stcaudio (valid for 5 minutes).`), m)
+         } else {
+            if (!audioMsg) return conn.reply(m.chat, Func.texted('bold', USAGE(usedPrefix, command)), m)
+            ptt = await fromAudioMsg()
          }
 
-         if (/image\/(jpe?g|png)|video/.test(mime)) {
-            const data = getEntry(m.sender)
-            if (!data) return conn.reply(m.chat, Func.texted('bold', '❌ Send an audio first with the caption .stcaudio'), m)
+         // ── embed PTT ke stiker (raw field 134) ────────────────────────────
+         const { audioMessage } = await prepareWAMessageMedia(
+            { audio: ptt, mimetype: 'audio/ogg; codecs=opus' },
+            { upload: conn.waUploadToServer }
+         )
 
-            if (/video/.test(mime) && seconds > MAX_SECONDS) {
-               return conn.reply(m.chat, Func.texted('bold', `❌ Maximum video duration is ${MAX_SECONDS} seconds.`), m)
-            }
+         const audioBytes = Buffer.concat([
+            Buffer.from(proto.Message.AudioMessage.encode(proto.Message.AudioMessage.create({
+               ...audioMessage,
+               mimetype: 'audio/ogg; codecs=opus',
+               seconds: audioMessage.seconds ?? dur
+            })).finish()),
+            ld(17, mediaDomainInfo(audioMessage.mediaKey))
+         ])
 
-            queue.delete(m.sender)
-            await conn.sendReact(m.chat, '🕒', m.key)
+         const info = parseWebp(webp)
+         const { stickerMessage } = await prepareWAMessageMedia(
+            { sticker: webp },
+            { upload: conn.waUploadToServer }
+         )
 
-            const media = await q.download()
-            if (!media) return conn.reply(m.chat, global.status.wrong, m)
+         const contextInfo = Buffer.concat([
+            Buffer.from(proto.ContextInfo.encode(proto.ContextInfo.create({
+               stanzaId: m.key.id,
+               participant: m.key.participant || m.sender,
+               quotedMessage: m.message
+            })).finish()),
+            mediaDomainInfo(stickerMessage.mediaKey),
+            ld(82, varint(13001))
+         ])
 
-            const ptt = await toBuffer(await Converter.toPTT(data.audio))
-            const { audioMessage } = await prepareWAMessageMedia(
-               { audio: ptt, mimetype: 'audio/ogg; codecs=opus' },
-               { upload: conn.waUploadToServer }
-            )
+         const stickerBase = Buffer.concat([
+            Buffer.from(proto.Message.StickerMessage.encode(proto.Message.StickerMessage.create({
+               ...stickerMessage,
+               mimetype: 'image/webp',
+               height: info.height,
+               width: info.width,
+               isAnimated: isVideo,
+               stickerSentTs: Date.now()
+            })).finish()),
+            ld(17, contextInfo)
+         ])
 
-            const audioBytes = Buffer.concat([
-               Buffer.from(proto.Message.AudioMessage.encode(proto.Message.AudioMessage.create({
-                  ...audioMessage,
-                  mimetype: 'audio/ogg; codecs=opus',
-                  seconds: audioMessage.seconds ?? (data.seconds != null ? Math.round(data.seconds) : undefined)
-               })).finish()),
-               ld(17, mediaDomainInfo(audioMessage.mediaKey)) // AudioMessage.contextInfo
-            ])
-
-            const options = {
-               packname: exif.sk_pack,
-               author: exif.sk_author
-            }
-
-            const isImage = /image/.test(mime)
-            const webp = await toBuffer(
-               (options.packname || options.author)
-                  ? (isImage
-                     ? await Converter.writeExifImg(media, options)
-                     : await Converter.writeExifVid(media, options))
-                  : (isImage
-                     ? await Converter.imageToWebp(media)
-                     : await Converter.videoToWebp(media))
-            )
-
-            const info = parseWebp(webp)
-            const { stickerMessage } = await prepareWAMessageMedia(
-               { sticker: webp },
-               { upload: conn.waUploadToServer }
-            )
-
-            const contextInfo = Buffer.concat([
-               Buffer.from(proto.ContextInfo.encode(proto.ContextInfo.create({
-                  stanzaId: m.key.id,
-                  participant: m.key.participant || m.sender,
-                  quotedMessage: m.message
-               })).finish()),
-               mediaDomainInfo(stickerMessage.mediaKey),
-               ld(82, varint(13001))
-            ])
-
-            const stickerBase = Buffer.concat([
-               Buffer.from(proto.Message.StickerMessage.encode(proto.Message.StickerMessage.create({
-                  ...stickerMessage,
-                  mimetype: 'image/webp',
-                  height: info.height,
-                  width: info.width,
-                  isAnimated: info.isAnimated,
-                  stickerSentTs: Date.now()
-               })).finish()),
-               ld(17, contextInfo)
-            ])
-
-            const futureProofBody = ld(1, ld(26, Buffer.concat([stickerBase, ld(26, audioBytes)])))
-
-            const payload = proto.Message.create({ messageContextInfo: { messageSecret: randomBytes(32) } })
-            payload[RAW] = [[134, futureProofBody]]
-
-            return await conn.relayMessage(m.chat, payload, {})
-         }
-
-         return conn.reply(m.chat, Func.texted('bold', `❌ Send or reply to an audio (max ${MAX_SECONDS} seconds) with the caption ${usedPrefix + command} to get started.`), m)
+         const futureProofBody = ld(1, ld(26, Buffer.concat([stickerBase, ld(26, audioBytes)])))
+         const payload = proto.Message.create({ messageContextInfo: { messageSecret: randomBytes(32) } })
+         payload[RAW] = [[134, futureProofBody]]
+         await conn.relayMessage(m.chat, payload, {})
+         await conn.sendReact(m.chat, '✅', m.key).catch(() => { })
       } catch (e) {
          console.error(e)
-         conn.reply(m.chat, global.status.error, m)
+         conn.reply(m.chat, Func.jsonFormat(e), m)
       }
    },
    error: false,
