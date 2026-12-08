@@ -1,4 +1,4 @@
-const { Connection, Database, Function: Func, Config } = require('@znan/wabot')
+const { Connection, Database, Function: Func, Config } = require('@spacemoonx/wabot')
 const fs = require('fs')
 
 require('./lib/system/config')

@@ -1,4 +1,4 @@
-const { Converter } = require('@znan/wabot')
+const { Converter } = require('@spacemoonx/wabot')
 
 module.exports = {
    help: ['upswgc'],

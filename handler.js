@@ -1,4 +1,4 @@
-const { Function: Func, Scraper, Config: env } = require('@znan/wabot')
+const { Function: Func, Scraper, Config: env } = require('@spacemoonx/wabot')
 const path = require('path')
 const cron = require('node-cron')
 const isSpam = require('./lib/system/antispam')

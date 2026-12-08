@@ -1,4 +1,4 @@
-const { Converter } = require('@znan/wabot')
+const { Converter } = require('@spacemoonx/wabot')
 const { readFileSync: read, unlinkSync: remove, writeFileSync: create } = require('fs')
 const path = require('path')
 const { exec } = require('child_process')

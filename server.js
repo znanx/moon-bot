@@ -1,4 +1,4 @@
-const { Function: Func } = require('@znan/wabot')
+const { Function: Func } = require('@spacemoonx/wabot')
 const http = require('http')
 const express = require('express')
 const app = express()

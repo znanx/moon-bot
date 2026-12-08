@@ -1,5 +1,5 @@
 # MOON BOT
-Unofficial WhatsApp bot with modular plugins, built on top of Baileys and `@znan/wabot`.
+Unofficial WhatsApp bot with modular plugins, built on top of Baileys and `@spacemoonx/wabot`.
 
 [![Forks](https://img.shields.io/github/forks/znanx/moon-bot?style=flat-square)](https://github.com/znanx/moon-bot/network/members)
 [![Stars](https://img.shields.io/github/stars/znanx/moon-bot?style=flat-square)](https://github.com/znanx/moon-bot/stargazers)
