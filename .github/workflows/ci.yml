@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check
+        run: find . \( -path ./node_modules -o -path ./.git \) -prune -o -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Check relative require paths
+        run: |
+          node -e '
+            const fs = require("node:fs"), path = require("node:path");
+            const fail = [];
+            function check(f) {
+              const src = fs.readFileSync(f, "utf8");
+              for (const m of src.matchAll(/require\(\s*(["\x27])((?:\.\.?\/)[^"\x27]+)\1\s*\)/g)) {
+                const base = path.resolve(path.dirname(f), m[2]);
+                if (![base, base + ".js", base + ".json", path.join(base, "index.js")].some((x) => fs.existsSync(x)))
+                  fail.push(f + " -> " + m[2]);
+              }
+            }
+            function walk(d) {
+              for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+                if (e.name === "node_modules" || e.name === ".git") continue;
+                const p = path.join(d, e.name);
+                if (e.isDirectory()) walk(p);
+                else if (e.name.endsWith(".js")) check(p);
+              }
+            }
+            walk(".");
+            if (fail.length) { console.error(fail.join("\n")); process.exit(1); }
+          '
