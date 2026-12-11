@@ -17,4 +17,7 @@ const server = async () => {
    const index = http.createServer(app)
    index.listen(PORT, () => console.log(`Server is running -- ${PORT}`))
 }
-server().catch(() => server())
+server().catch(err => {
+   console.error(`Server failed to start: ${err.message}`)
+   process.exit(1)
+})

@@ -18,6 +18,6 @@ module.exports = {
       }
    },
    group: true,
-   isBotAdmin: true,
+   botAdmin: true,
    error: false
 }

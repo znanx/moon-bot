@@ -1,6 +1,5 @@
 const { Function: Func, Scraper, Config: env } = require('@spacemoonx/wabot')
 const path = require('path')
-const cron = require('node-cron')
 const isSpam = require('./lib/system/antispam')
 
 module.exports = async (conn, ctx, database) => {
@@ -56,14 +55,6 @@ module.exports = async (conn, ctx, database) => {
          users.afkReason = ''
          users.afkObj = {}
       }
-      cron.schedule('00 00 * * *', async () => {
-         setting.lastReset = new Date * 1
-         Object.values(global.db.users).filter(v => v.limit < env.limit && !v.premium).map(v => v.limit = env.limit)
-         Object.entries(global.db.statistic).map(([_, prop]) => prop.today = 0)
-      }, {
-         scheduled: true,
-         timezone: process.env.TZ
-      })
       if (m.isGroup && !m.fromMe) {
          if (!groupSet.member[m.sender]) {
             groupSet.member[m.sender] = {
@@ -156,7 +147,7 @@ module.exports = async (conn, ctx, database) => {
             if (!['anti_link', 'anti_porn', 'anti_sticker', 'anti_tagsw', 'anti_toxic', 'anti_viewonce', 'anti_virtex'].includes(name) && users && (users.banned || new Date - users.ban_temporary < env.timeout)) continue
             if (!['anti_link', 'anti_porn', 'anti_sticker', 'anti_tagsw', 'anti_toxic', 'anti_viewonce', 'anti_virtex'].includes(name) && groupSet && groupSet.mute) continue
             if (!m.isGroup && setting.groupmode && !['anonymous_chat', 'chatbot'].includes(name) && !isPrem) return conn.sendLinkPreview(m.chat, `⚠️ The bot is currently in group mode. To use it in private chats, please join the group first or upgrade to the premium package by sending *${prefixes[0]}premium.*`, m, {
-               ration: 'landscape', // landscape (default), potrait, square */
+               ratio: 'landscape', // landscape (default), potrait, square */
                thumbnail: 'https://telegra.ph/file/0b32e0a0bb3b81fef9838.jpg',
                url: setting.link
             }).then(() => chats.lastchat = new Date() * 1)

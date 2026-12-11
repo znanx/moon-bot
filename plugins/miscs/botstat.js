@@ -33,7 +33,7 @@ module.exports = {
             uptime: Func.toTime(process.uptime() * 1000),
          }
          conn.sendLinkPreview(m.chat, statistic(Func, stats, setting), m, {
-            ratio: 'potrait', // landscape (default), potrait, square */
+            ratio: 'landscape', // landscape (default), potrait, square */
             thumbnail: setting.cover,
          })
       } catch (e) {

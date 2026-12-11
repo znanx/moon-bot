@@ -1,5 +1,6 @@
 const { Connection, Database, Function: Func, Config } = require('@spacemoonx/wabot')
 const fs = require('fs')
+const cron = require('node-cron')
 
 require('./lib/system/config')
 require('./lib/system/function')
@@ -57,6 +58,16 @@ const connect = async () => {
             process.send('reset')
          }
       }, 60 * 1000)
+
+      /** daily reset limit & statistic at 00.00 */
+      cron.schedule('00 00 * * *', async () => {
+         global.db.setting.lastReset = new Date * 1
+         Object.values(global.db.users).filter(v => v.limit < Config.limit && !v.premium).map(v => v.limit = Config.limit)
+         Object.entries(global.db.statistic).map(([_, prop]) => prop.today = 0)
+      }, {
+         scheduled: true,
+         timezone: process.env.TZ
+      })
 
       /** save database every 2 min */
       setInterval(async () => {

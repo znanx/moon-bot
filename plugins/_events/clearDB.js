@@ -5,7 +5,8 @@ module.exports = {
       Func
    }) => {
       try {
-         setInterval(async () => {
+         if (global.clearDBTimer) return
+         global.clearDBTimer = setInterval(async () => {
             let day = 86400000 * 3, now = new Date() * 1
             Object.entries(global.db.users).filter(([jid, user]) => now - user.lastseen > day && !user.premium && !user.banned).forEach(([jid, user]) => {
                delete global.db.users[jid]
