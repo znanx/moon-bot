@@ -12,7 +12,7 @@ module.exports = [{
       conn.quiz = conn.quiz ? conn.quiz : {}
       let winScore = Func.randomInt(env.min_reward, env.max_reward)
       let id = 'quiz_' + m.chat
-      if (id in conn.quiz) return conn.reply(m.chat, 'Masih ada kuis yang belum terjawab', conn.quiz[id].msg)
+      if (id in conn.quiz) return conn.reply(m.chat, 'There is still an unanswered quiz', conn.quiz[id].msg)
       const json = await Func.jsonRandom('https://raw.githubusercontent.com/BochilTeam/database/master/games/family100.json')
       let caption = `
 *Soal:* ${json.soal}

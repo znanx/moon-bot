@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.siapakahaku) return conn.reply(m.chat, 'There are still unanswered questions.', conn.siapakahaku[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/siapakahaku.json')
          let txt = `${json.soal}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}whoclue* for help, and *${usedPrefix}whoskip* to delete the game session.`
          conn.siapakahaku[id] = [
             await conn.reply(id, txt, m),

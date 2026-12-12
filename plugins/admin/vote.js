@@ -20,19 +20,19 @@ module.exports = [{
          const sub = (args[0] || '').toLowerCase()
 
          if (sub === 'start' || sub === 'mulai' || sub === 'buka') {
-            if (conn.vote[m.chat]?.active) return conn.reply(m.chat, `Masih ada voting yang berjalan.\nKetik *${usedPrefix}vote stop* untuk menutupnya dulu.`, m)
+            if (conn.vote[m.chat]?.active) return conn.reply(m.chat, `There is still an active vote.\nType *${usedPrefix}vote stop* to close it first.`, m)
             const raw = args.slice(1).join(' ')
-            if (!raw.includes('|')) return conn.reply(m.chat, `Format salah!\n\n*${usedPrefix}vote start Judul | Opsi 1 | Opsi 2*\n\nContoh:\n*${usedPrefix}vote start Liburan kemana? | Bali | Jogja | Lombok*`, m)
+            if (!raw.includes('|')) return conn.reply(m.chat, `Invalid format!\n\n*${usedPrefix}vote start Title | Option 1 | Option 2*\n\nExample:\n*${usedPrefix}vote start Where to go on vacation? | Bali | Jogja | Lombok*`, m)
 
             const parts = raw.split('|').map(s => s.trim()).filter(Boolean)
-            if (parts.length < 3) return conn.reply(m.chat, `Minimal 1 judul dan 2 opsi.\nContoh: *${usedPrefix}vote start Makan dimana? | KFC | McD*`, m)
+            if (parts.length < 3) return conn.reply(m.chat, `At least 1 title and 2 options.\nExample: *${usedPrefix}vote start Where to eat? | KFC | McD*`, m)
 
             const title = parts[0]
             const options = parts.slice(1)
-            if (options.length > 12) return conn.reply(m.chat, `Maksimal 12 opsi.`, m)
+            if (options.length > 12) return conn.reply(m.chat, `Maximum 12 options.`, m)
 
             const sent = await conn.sendPoll(m.chat, title, options, m)
-            if (!sent?.key?.id) return conn.reply(m.chat, `Gagal mengirim voting.`, m)
+            if (!sent?.key?.id) return conn.reply(m.chat, `Failed to send the vote.`, m)
 
             conn.vote[m.chat] = {
                active: true,
@@ -42,12 +42,12 @@ module.exports = [{
                createdAt: now,
                updatedAt: now
             }
-            return conn.reply(m.chat, `Voting dibuka: *${title}*\nSilakan vote di poll di atas.\nTutup dengan *${usedPrefix}vote stop*`, m)
+            return conn.reply(m.chat, `Vote opened: *${title}*\nPlease vote in the poll above.\nClose with *${usedPrefix}vote stop*`, m)
          }
 
          if (sub === 'stop' || sub === 'tutup' || sub === 'selesai' || sub === 'end') {
             const session = conn.vote[m.chat]
-            if (!session?.active) return conn.reply(m.chat, `Tidak ada voting yang aktif.`, m)
+            if (!session?.active) return conn.reply(m.chat, `There is no active vote.`, m)
 
             const results = session.options.map(o => [o.text, o.voters.length])
             await conn.sendPollResult(m.chat, session.title, results, m)
@@ -56,8 +56,8 @@ module.exports = [{
          }
 
          let guide = `*VOTING*\n\n`
-         guide += `*${usedPrefix}vote start Judul | Opsi 1 | Opsi 2* : buka voting\n`
-         guide += `*${usedPrefix}vote stop* : tutup & kirim hasil`
+         guide += `*${usedPrefix}vote start Title | Option 1 | Option 2* : open a vote\n`
+         guide += `*${usedPrefix}vote stop* : close & send results`
          return conn.reply(m.chat, guide, m)
       } catch (e) {
          throw Func.jsonFormat(e)

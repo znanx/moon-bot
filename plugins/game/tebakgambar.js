@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.tebakgambar) return conn.reply(m.chat, 'There are still unanswered questions.', conn.tebakgambar[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/tebakgambar.json')
          let txt = `${json.deskripsi}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}picclue* for help, and *${usedPrefix}picskip* to delete the game session.`
          conn.tebakgambar[id] = [
             await conn.sendFile(id, json.img, Func.filename('jpg'), txt, m),

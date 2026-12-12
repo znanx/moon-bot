@@ -33,15 +33,15 @@ module.exports = {
                   return a?.parentMessageKey?.id === rootId && (x.message?.imageMessage || x.message?.videoMessage)
                })
                items.sort((a, b) => (a.messageTimestamp ?? 0) - (b.messageTimestamp ?? 0))
-               if (!items.length) throw Func.texted('bold', '🚩 Album tidak ditemukan di store. Kirim ulang album lalu coba lagi.')
+               if (!items.length) throw Func.texted('bold', '🚩 Album not found in store. Resend the album and try again.')
                if (expectedTotal > 0 && items.length < expectedTotal)
-                  throw Func.texted('bold', `🚩 Album belum lengkap: ${items.length}/${expectedTotal}. Kirim ulang album lalu coba lagi.`)
+                  throw Func.texted('bold', `🚩 Album incomplete: ${items.length}/${expectedTotal}. Resend the album and try again.`)
                const stickers = []
                for (const item of items) {
                   const buf = await conn.downloadMediaMessage(item)
                   if (buf) stickers.push(buf)
                }
-               if (!stickers.length) throw Func.texted('bold', '🚩 Gagal mengunduh media album.')
+               if (!stickers.length) throw Func.texted('bold', '🚩 Failed to download album media.')
                const res = await conn.sendStickerPack(m.chat, stickers, m, {
                   name: `Sticker by ${m.pushName}`,
                   publisher: setting.sk_author,
@@ -103,7 +103,7 @@ module.exports = {
                   packname: setting.sk_pack,
                   author: setting.sk_author
                })
-            } else throw Func.texted('bold', `🚩 Kirim atau balas gambar dengan perintah *${usedPrefix + command}*.`)
+            } else throw Func.texted('bold', `🚩 Send or reply to an image with the command *${usedPrefix + command}*.`)
          }
       } catch (e) {
          throw Func.jsonFormat(e)

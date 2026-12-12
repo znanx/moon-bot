@@ -40,12 +40,12 @@ const toBuffer = async (input) => {
 }
 
 const OPUS = ['-vn', '-c:a', 'libopus', '-b:a', '128k', '-ar', '48000']
-const USAGE = (p, c) => `❌ Kirim video ber-audio, atau balas pesan audio sambil kirim gambar/video.\nOpsi: *${p + c} --duration 15 --crop*`
+const USAGE = (p, c) => `❌ Send a video with audio, or reply to an audio message while sending an image/video.\nOptions: *${p + c} --duration 15 --crop*`
 
 module.exports = {
    help: ['stcaudio'],
    aliases: ['saudio', 'sa'],
-   use: 'kirim video / balas audio + gambar | --duration <10-30> --crop',
+   use: 'send video / reply audio + image | --duration <10-30> --crop',
    tags: 'converter',
    run: async (m, {
       conn,

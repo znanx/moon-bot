@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.susunkata) return conn.reply(m.chat, 'There are still unanswered questions.', conn.susunkata[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/susunkata.json')
          let txt = `${json.soal}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}suskaclue* for help, and *${usedPrefix}suskaskip* to delete the game session.`
          conn.susunkata[id] = [
             await conn.reply(id, txt, m),

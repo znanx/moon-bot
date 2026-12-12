@@ -12,7 +12,7 @@ module.exports = {
    }) => {
       try {
          if (!text) throw Func.example(usedPrefix, command, 'spacemoon')
-         if (text.length > 300) throw Func.texted('bold', '🚩 Teks terlalu panjang! maksimal 300 karakter.')
+         if (text.length > 300) throw Func.texted('bold', '🚩 Text is too long, max 300 characters.')
          let old = new Date()
          conn.sendReact(m.chat, '🕒', m.key)
 

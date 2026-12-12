@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.asahotak) return conn.reply(m.chat, 'There are still unanswered questions.', conn.asahotak[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/asahotak.json')
          let txt = `${json.soal}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}aoclue* for help, and *${usedPrefix}aoskip* to delete the game session.`
          conn.asahotak[id] = [
             await conn.reply(id, txt, m),

@@ -24,7 +24,7 @@ module.exports = {
                caption: text || ''
             })
             if (status === true) return conn.sendReact(m.chat, '✅', m.key)
-            throw Func.texted('bold', `🚩 Gagal mengunggah story grup.`)
+            throw Func.texted('bold', `🚩 Failed to upload group story.`)
          } else if (/audio/.test(mime)) {
             conn.sendReact(m.chat, '🕒', m.key)
             const buffer = await q.download()
@@ -35,7 +35,7 @@ module.exports = {
                ptt: true
             })
             if (status === true) return conn.sendReact(m.chat, '✅', m.key)
-            throw Func.texted('bold', `🚩 Gagal mengunggah story grup.`)
+            throw Func.texted('bold', `🚩 Failed to upload group story.`)
          } else if (text) {
             conn.sendReact(m.chat, '🕒', m.key)
             const { status } = await conn.storiesGroup(m.chat, text, {
@@ -43,8 +43,8 @@ module.exports = {
                font: Func.random([1, 2, 3, 4, 5])
             })
             if (status === true) return conn.sendReact(m.chat, '✅', m.key)
-            throw Func.texted('bold', `🚩 Gagal mengunggah story grup.`)
-         } else throw Func.texted('bold', `🚩 Kirim teks atau balas media (gambar, video, audio) untuk mengunggah story grup.`)
+            throw Func.texted('bold', `🚩 Failed to upload group story.`)
+         } else throw Func.texted('bold', `🚩 Send text or reply to media (image, video, audio) to upload a group story.`)
       } catch (e) {
          throw Func.jsonFormat(e)
       }

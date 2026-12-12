@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.tekateki) return conn.reply(m.chat, 'There are still unanswered questions.', conn.tekateki[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/tekateki.json')
          let txt = `${json.soal}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}ridclue* for help, and *${usedPrefix}ridskip* to delete the game session.`
          conn.tekateki[id] = [
             await conn.reply(id, txt, m),

@@ -15,7 +15,7 @@ module.exports = [{
          if (id in conn.caklontong) return conn.reply(m.chat, 'There are still unanswered questions.', conn.caklontong[id][0])
          const json = await Func.jsonRandom('https://raw.githubusercontent.com/znanx/db/refs/heads/master/games/caklontong.json')
          let txt = `${json.soal}\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}cakclue* for help, and *${usedPrefix}cakskip* to delete the game session.`
          conn.caklontong[id] = [
             await conn.reply(id, txt, m),

@@ -17,7 +17,7 @@ module.exports = [{
          if (!json.status) return conn.reply(m.chat, Func.jsonFormat(json), m)
          let audio = await conn.sendFile(m.chat, json.data.lagu, 'audio.mp3', '', m)
          let txt = `What is the title of this song excerpt?\n\n`
-         txt += `Timeout : [ *${env.timer / 1000 / 60} menit* ]\n`
+         txt += `Timeout : [ *${env.timer / 1000 / 60} minutes* ]\n`
          txt += `Reply to this message to respond, send *${usedPrefix}songclue* for help, and *${usedPrefix}songskip* to delete the game session.`
          conn.tebaklagu[id] = [
             await conn.reply(m.chat, txt, audio),
