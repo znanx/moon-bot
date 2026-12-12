@@ -80,7 +80,7 @@ module.exports = {
                ? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512,fps=15,setsar=1'
                : 'scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:-1:-1:color=0x00000000,setsar=1'
             webp = await Exif.writeExifWebp(
-               await Converter.ffmpeg(mediaBuf, ['-t', String(dur), '-vf', vf, '-an', '-vcodec', 'libwebp', '-quality', '50', '-loop', '0', '-vsync', '0'], '', 'webp'),
+               await Converter.ffmpeg(mediaBuf, ['-t', String(dur), '-vf', vf, '-pix_fmt', 'yuva420p', '-an', '-vcodec', 'libwebp', '-quality', '50', '-loop', '0', '-vsync', '0'], '', 'webp'),
                exif
             )
          } else if (crop) {
