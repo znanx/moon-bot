@@ -1,31 +1,37 @@
-# Dokumentasi Moon Bot (ID)
-Dokumen ini menjelaskan setup, konfigurasi, dan pengembangan plugin untuk Moon Bot.
+# Moon Bot Documentation (ID)
 
-- Kembali ke root: [`README.md`](../README.md)
-- Dokumen English: [`EN.md`](./EN.md)
+Dokumen ini mencakup instalasi, konfigurasi, dan pengembangan plugin untuk Moon Bot.
 
-## Prasyarat
-- Node.js `>= 22.x`
+- Kembali ke root: [README.md](../README.md)
+- Dokumentasi Inggris: [EN.md](./EN.md)
+
+## Persyaratan
+
+- Node.js >= 22.x
 - FFmpeg
 - ImageMagick
-- WebP
+- WebP tools
 - Nomor WhatsApp aktif
-- API key Alya API untuk fitur berbasis API
+- Alya API key untuk fitur berbasis API
 
 ## Rekomendasi Hosting
-- VPS/RDP (misal DigitalOcean)
-- VPS NAT (misal HostData)
+
+- VPS/RDP (misalnya DigitalOcean)
+- Provider NAT VPS
 - Panel hosting Node.js
 - Railway/Supabase/MongoDB Atlas untuk database cloud
+- Docker (`Dockerfile` dan `docker-compose.yml` tersedia)
+- Replit (`replit.nix`) dan Heroku (`Procfile`)
 
 ## Instalasi Cepat
+
 ```bash
 git clone https://github.com/znanx/moon-bot.git
 cd moon-bot
 npm install --ignore-scripts
 ```
 
-Buat file `.env` di root project:
+Buat `.env` di root proyek:
 
 ```env
 API_ENDPOINT='https://api.alyachan.dev/api'
@@ -35,14 +41,19 @@ TZ='Asia/Jakarta'
 ```
 
 Catatan:
-- Kosongkan `DATABASE_URL` jika ingin pakai penyimpanan lokal.
-- Isi `DATABASE_URL` jika ingin pakai MongoDB/PostgreSQL.
+
+- Biarkan `DATABASE_URL` kosong untuk memakai penyimpanan lokal.
+- Isi `DATABASE_URL` untuk memakai MongoDB/PostgreSQL.
+- Jangan pernah commit `.env`; file itu berisi API key.
 
 ## Konfigurasi
+
 ### 1) `config.json`
-File utama untuk owner, pairing, limit, timeout, anti-spam, dan pengaturan runtime.
+
+Konfigurasi runtime utama: owner, pairing, limit, timeout, anti-spam, dan perilaku bot.
 
 Contoh:
+
 ```json
 {
   "owner": "6283191036249",
@@ -68,15 +79,22 @@ Contoh:
 ```
 
 Field penting:
-- `owner`: nomor owner bot tanpa `+`.
+
+- `owner`: nomor owner tanpa `+`.
 - `database`: nama file database lokal.
-- `pairing.state`: aktif/nonaktif pairing mode.
+- `limit`: limit harian per user.
+- `max_upload` / `max_upload_free`: batas ukuran upload (MB) untuk premium dan free.
+- `ram_limit`: penjaga memori; samakan dengan RAM hosting.
+- `blocks`: kode negara yang diblokir menghubungi bot.
+- `evaluate_chars`: prefix khusus untuk perintah eval owner.
+- `pairing.state`: aktifkan/matikan mode pairing.
 - `pairing.number`: nomor WhatsApp untuk login.
-- `pairing.version`: contoh array versi client WhatsApp (misal `[2, 3000, 1041168064]`). Lihat [wppconnect WhatsApp versions](https://wppconnect.io/whatsapp-versions) untuk nilai yang kompatibel.
-- `spam.*`: aturan anti-spam.
+- `pairing.version`: array versi client WhatsApp (misalnya `[2, 3000, 1041168064]`). Lihat [wppconnect WhatsApp versions](https://wppconnect.io/whatsapp-versions) untuk nilai yang kompatibel.
+- `spam.*`: konfigurasi anti-spam (ambang, jendela waktu, durasi ban, max ban, cooldown).
 
 ### 2) `lib/system/config.js`
-Mengatur global header/footer, object status, dan inisialisasi API helper:
+
+Mendefinisikan header/footer global, pesan status, dan inisialisasi helper API:
 
 ```js
 global.creator = '@naando.io - moon.bot'
@@ -84,41 +102,64 @@ global.Api = AlyaApi(process.env.API_ENDPOINT, process.env.API_KEY)
 global.header = `moon-bot v${require('package.json').version}`
 ```
 
+Plugin memanggil API dengan `Api.get(path, params)` / `Api.post(path, params)`; path relatif terhadap `API_ENDPOINT` (misalnya `/ai/gemini`).
+
 ## Menjalankan Bot
+
 ### Mode default
+
 ```bash
 npm start
 ```
 
 ### Mode server (health endpoint)
+
 ```bash
 npm run server
 ```
 
-### PM2
+### Mode PM2
+
 ```bash
 npm run pm2
 ```
+
 Atau:
+
 ```bash
 pm2 start pm2.config.js
 pm2 logs moon-bot
 ```
 
-## Alur Runtime Singkat
-- `index.js`: bootstrap process + auto-restart ketika child process gagal.
-- `main.js`: koneksi WhatsApp, load database, autosave, backup berkala, setup listener.
-- `handler.js`: validasi command/event, role check, anti-spam, eksekusi plugin.
+### Docker
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+## Alur Runtime
+
+- `index.js`: bootstrap proses dan supervisor auto-restart.
+- `main.js`: koneksi WhatsApp, boot database, autosave, backup terjadwal, listeners.
+- `handler.js`: validasi command/event, cek izin, anti-spam, eksekusi plugin.
+
+## Patch Postinstall Baileys
+
+Sejak Baileys 7.2.x, bot menjalankan patch `postinstall` saat `npm install` biasa, yang menambahkan unwrap `groupStatusMessage` dan `groupStatusMessageV2` ke `getEncMediaType` di `node_modules/@whiskeysockets/baileys/lib/Socket/messages-send.js`. Ini diperlukan untuk pesan status grup terenkripsi. Kalau install dengan `--ignore-scripts`, jalankan `npm install` biasa sekali setelahnya agar patch diterapkan.
 
 ## Struktur Plugin
-Moon Bot mendukung dua tipe plugin: command dan event.
+
+Moon Bot mendukung dua tipe plugin: command dan event. Semua routing dan izin ada di script bot (`handler.js`); plugin hanya mendeklarasikan metadata dan handler `run`.
 
 ### Contoh plugin command
+
 ```js
 module.exports = {
   help: ['feature'],
   aliases: ['fitur'],
   tags: 'miscs',
+  use: 'query',
   run: async (m, { conn, plugins, Func }) => {
     conn.reply(
       m.chat,
@@ -130,7 +171,10 @@ module.exports = {
 }
 ```
 
+Plugin multi-handler mengekspor array dari objek di atas.
+
 ### Contoh plugin event
+
 ```js
 module.exports = {
   run: async (m, { conn, body, isAdmin, isBotAdmin, groupSet }) => {
@@ -152,16 +196,20 @@ module.exports = {
 }
 ```
 
-## Metadata Plugin yang Umum
+## Metadata Plugin
+
 - `help`: daftar command.
 - `aliases`: alias command.
-- `tags`: kategori command (miscs, tools, downloader, dsb).
-- `owner`, `premium`, `group`, `admin`, `botAdmin`, `private`, `register`: guard akses.
-- `limit`: konsumsi limit user.
-- `error`: jika `true`, command tidak bisa dipakai.
+- `tags`: kategori (`miscs`, `tools`, `downloader`, dll.).
+- `use`: hint pemakaian singkat, maksimal 1-3 kata (misalnya `query`, `link`, `photo + prompt`).
+- `owner`, `premium`, `group`, `admin`, `botAdmin`, `private`, `register`: penjaga akses.
+- `limit`: limit pemakaian user per command.
+- `error`: jika `true`, command dinonaktifkan.
 
-## Context Handler
-### Command context
+## Handler Context
+
+### Context command
+
 ```js
 plugin.run(m, {
   ctx, conn, store, body, usedPrefix: prefix, plugins, commands, args, command, text,
@@ -170,7 +218,8 @@ plugin.run(m, {
 })
 ```
 
-### Event context
+### Context event
+
 ```js
 event.run(m, {
   ctx, conn, store, body, plugins, prefixes, core, isCommand, database, env,
@@ -179,22 +228,28 @@ event.run(m, {
 })
 ```
 
-## Contoh Kirim Pesan
-Contoh di bawah mengikuti pola yang dipakai di plugin bawaan.
+## Mengirim Pesan
 
-### 1) Reply cepat + reaction
+Snippet di bawah mengikuti pola asli yang dipakai plugin bawaan.
+
+### 1) Quick reply + reaction
+
 ```js
 await conn.sendReact(m.chat, '🕒', m.key)
-await conn.reply(m.chat, 'Sedang diproses...', m)
+await conn.reply(m.chat, 'Processing...', m)
 ```
 
-### 2) Rich message dengan thumbnail
-```js
-let caption = `乂  *U S E R - P R O F I L E*\n\n`
-caption += `◦  *Name* : ${target.name}\n`
-caption += `◦  *Limit* : ${Func.formatNumber(target.limit)}\n\n`
-caption += global.footer
+### 2) Reply terformat
 
+```js
+await conn.reply(m.chat,
+  `◦  *Name* : ${target.name}\n` +
+  `◦  *Limit* : ${Func.formatNumber(target.limit)}`, m)
+```
+
+### 3) Pesan kaya dengan thumbnail
+
+```js
 await conn.sendMessageModify(m.chat, caption, m, {
   largeThumb: true,
   thumbnail: pic, // URL atau buffer
@@ -202,15 +257,17 @@ await conn.sendMessageModify(m.chat, caption, m, {
 })
 ```
 
-### 3) Kirim file media atau dokumen
+### 4) Kirim file media atau dokumen
+
 ```js
 await conn.sendFile(m.chat, json.data.url, json.data.filename, '', m, {
   document: true,
-  APIC: await Func.fetchBuffer(json.thumbnail) // cover audio/document
+  APIC: await Func.fetchBuffer(json.thumbnail) // cover art audio/dokumen
 })
 ```
 
-### 4) Kirim stiker dengan exif pack/author
+### 5) Kirim sticker dengan metadata pack
+
 ```js
 const media = await q.download()
 await conn.sendSticker(m.chat, media, m, {
@@ -219,7 +276,8 @@ await conn.sendSticker(m.chat, media, m, {
 })
 ```
 
-### 5) Kirim kontak
+### 6) Kirim kartu kontak
+
 ```js
 await conn.sendContact(
   m.chat,
@@ -233,7 +291,8 @@ await conn.sendContact(
 )
 ```
 
-### 6) Format snippet (table/code/file)
+### 7) Snippet terstruktur (tabel/kode/file)
+
 ```js
 await conn.metaSnippet(m.chat, {
   text: 'Product List',
@@ -248,15 +307,21 @@ await conn.metaSnippet(m.chat, {
 
 await conn.metaSnippet(m.chat, {
   text: 'Example Code JavaScript:',
-  code: "const hello = 'world'\\nconsole.log(hello)"
+  code: "const hello = 'world'\nconsole.log(hello)"
 }, m)
 ```
 
+Catatan: balasan ke user mengikuti konvensi minimalis, baris bullet `◦  *Label* : value` tanpa blok judul atau footer.
+
 ## Tips Produksi
-- Aktifkan PM2 untuk auto-restart proses.
-- Gunakan `DATABASE_URL` untuk database eksternal.
-- Aktifkan `setting.autobackup` jika ingin backup berkala ke owner.
-- Pastikan memori sesuai `ram_limit` agar tidak restart berulang.
+
+- Pakai PM2 untuk supervisi proses.
+- Pakai `DATABASE_URL` untuk database eksternal yang persisten.
+- Aktifkan `setting.autobackup` untuk backup terjadwal ke owner.
+- Samakan memori dengan `ram_limit` agar tidak sering restart.
+- CI menjalankan `node --check` ke semua file JS saat push; pastikan file valid secara sintaks.
 
 ## Komunitas
+
 - Grup WhatsApp: <https://chat.whatsapp.com/GfBgnkz1lAs7NUk7lnzCDk>
+- Issues: <https://github.com/znanx/moon-bot/issues>
