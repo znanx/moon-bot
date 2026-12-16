@@ -16,7 +16,7 @@ module.exports = [{
    }) => {
       try {
          if (users.registered === true) return conn.reply(m.chat, Func.texted('bold', '❌ Your number is already registered.'), m)
-         if (!Reg.test(text)) return conn.reply(m.chat, Func.example(usedPrefix, command, 'kasumi.17'), m)
+         if (!Reg.test(text)) return conn.reply(m.chat, Func.example(usedPrefix, command, 'moon.17'), m)
          let [_, name, splitter, age] = text.match(Reg)
          if (!name) return conn.reply(m.chat, Func.texted('bold', '❌ Enter your name.'), m)
          if (Object.entries(global.db.users).some(([jid, v]) => jid !== m.sender && v?.name?.trim().toLowerCase() === name.trim().toLowerCase())) return conn.reply(m.chat, Func.texted('bold', '❌ This name is already taken. Please use another name.'), m)
