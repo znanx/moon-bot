@@ -31,12 +31,13 @@
    },
    "dependencies": {
       "@spacemoonx/wabot": "^0.2.2-beta.7",
-      "@whiskeysockets/baileys": "^7.2.1",
+      "@whiskeysockets/baileys": "v7.2.2",
       "archiver": "^7.0.1",
       "cfonts": "^3.3.0",
       "express": "^4.21.2",
       "ignore": "^7.0.0",
       "node-cron": "^3.0.0",
-      "yt-search": "^2.10.4"
+      "yt-search": "^2.10.4",
+      "moment-timezone": "^0.6.6"
    }
 }

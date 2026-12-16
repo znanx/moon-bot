@@ -10,13 +10,13 @@ module.exports = [{
    }) => {
       try {
          conn.math = conn.math ? conn.math : {}
-         if (text.length < 1) return conn.reply(m.chat, `Mode : ${Object.keys(modes).join(' | ')}\n\nExample : ${usedPrefix}math medium`, m)
-         let mode = text.toLowerCase()
+         if (!text || String(text).length < 1) return conn.reply(m.chat, `Mode : ${Object.keys(modes).join(' | ')}\n\nExample : ${usedPrefix}math medium`, m)
+         let mode = String(text).trim().toLowerCase()
          if (!(mode in modes)) return conn.reply(m.chat, `Mode : ${Object.keys(modes).join(' | ')}\n\nExample : ${usedPrefix}math medium`, m)
          let id = m.chat
          if (id in conn.math) return conn.reply(m.chat, '^ There are still unanswered questions in this chat.', conn.math[id][0])
          let math = genMath(mode)
-         let p = `乂  *M A T H*\n\n`
+         let p = `⼷ *Math*\n\n`
          p += `What is the result of *${math.str}*\n\n`
          p += `Time : [ *${(math.time / 60 / 1000)} minute* ]\n`
          p += `Reply to this message to answer the question..`
@@ -31,6 +31,7 @@ module.exports = [{
          ]
       } catch (e) {
          console.error(e)
+         conn.reply(m.chat, global.status.error, m)
       }
    },
    limit: true,
