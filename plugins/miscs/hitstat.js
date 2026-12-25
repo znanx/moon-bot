@@ -12,7 +12,7 @@ module.exports = {
    }) => {
       const types = command == 'hitstat' ? global.db.statistic : Object.fromEntries(Object.entries(global.db.statistic).filter(([_, prop]) => moment(prop.lasthit).format('DDMMYY') == moment(new Date).format('DDMMYY')))
       let stat = Object.keys(types)
-      if (stat.length == 0) return conn.reply(true, Func.texted('bold', `🚩 No command used.`), m)
+      if (stat.length == 0) return conn.reply(m.chat, Func.texted('bold', `🚩 No command used.`), m)
       class Hit extends Array {
          total(key) {
             return this.reduce((a, b) => a + (b[key] || 0), 0)
