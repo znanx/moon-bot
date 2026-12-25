@@ -19,7 +19,7 @@ module.exports = {
          m.reply(`Game over, you're caught cheating..`)
       }
       let val = text
-         .replace(/[^0-9\-\/+*×÷πEe()piPI/]/g, '')
+         .replace(/[^0-9.\-\/+*×÷πEe()piPI]/g, '')
          .replace(/×/g, '*')
          .replace(/÷/g, '/')
          .replace(/π|pi/gi, 'Math.PI')
@@ -31,15 +31,15 @@ module.exports = {
          .replace(/Math\.PI/g, 'π')
          .replace(/Math\.E/g, 'e')
          .replace(/\//g, '÷')
-         .replace(/\*×/g, '×')
+         .replace(/\*/g, '×')
       try {
          console.log(val)
          let result = new Function('return ' + val)()
-         if (!result) throw result
+         if (typeof result !== 'number' || !Number.isFinite(result)) throw result
          m.reply(`*${format}* = _${result}_`)
       } catch (e) {
          if (e == undefined) throw `What's inside?`
-         throw 'Incorrect format, only 0-9 and Symbols -, +, *, /, ×, ÷, π, e, (, ) are supported.'
+         throw 'Incorrect format, only 0-9 and Symbols ., -, +, *, /, ×, ÷, π, e, (, ) are supported.'
       }
    },
    limit: true

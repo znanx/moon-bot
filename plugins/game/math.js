@@ -48,6 +48,7 @@ module.exports = [{
       if (!/^-?[0-9]+(\.[0-9]+)?$/.test(m.text)) return !0
       if (m.quoted && /What is the result of/i.test(m.quoted.text)) {
          if (!(id in conn.math) && /What is the result of/i.test(m.quoted.text)) return conn.reply(m.chat, '🚩 The question has ended.', m)
+         if (m.quoted.id != conn.math[id][0].key.id) return !0
          let math = JSON.parse(JSON.stringify(conn.math[id][1]))
          if (m.text == math.result) {
             users.exp += math.bonus
@@ -89,6 +90,13 @@ function genMath(mode) {
    let a = randomInt(a1, a2)
    let b = randomInt(b1, b2)
    let op = pickRandom([...ops])
+   while (op == '/' && b == 0) {
+      if (b1 === 0 && b2 === 0) {
+         b = 1
+         break
+      }
+      b = randomInt(b1, b2)
+   }
    let result = new Function(`return ${a} ${op.replace('/', '*')} ${b < 0 ? `(${b})` : b}`)()
    if (op == '/') [a, result] = [result, a]
    return {
